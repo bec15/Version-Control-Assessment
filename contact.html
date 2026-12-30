@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="rw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School Registration System</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#eef2f7}
+header{background:#14532d;color:#fff;padding:20px;text-align:center}
+.container{max-width:1100px;margin:auto;padding:15px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:15px 0}
+.card{background:#fff;padding:18px;border-radius:12px;text-align:center;box-shadow:0 2px 8px #0002}
+.card b{font-size:28px;color:#14532d}
+form,.box{background:#fff;padding:18px;border-radius:12px;margin-bottom:15px;box-shadow:0 2px 8px #0002}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+input,select{width:100%;padding:11px;border:1px solid #ccc;border-radius:8px}
+button{padding:11px 16px;border:0;border-radius:8px;background:#14532d;color:#fff;cursor:pointer}
+button.red{background:#b91c1c} button.blue{background:#1d4ed8} button.gray{background:#555}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{padding:10px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#14532d;color:#fff}
+@media(max-width:700px){table{font-size:13px} th:nth-child(5),td:nth-child(5){display:none}}
+</style>
+</head>
+<body>
+<header><h1>🏫 School Registration System</h1><p>Kwandika Abanyeshuri</p></header>
+<div class="container">
+
+<div class="stats">
+<div class="card">Abanyeshuri Bose<br><b id="total">0</b></div>
+<div class="card">Abahungu<br><b id="boys">0</b></div>
+<div class="card">Abakobwa<br><b id="girls">0</b></div>
+<div class="card">Amafaranga Yishyuwe<br><b id="money">0</b></div>
+</div>
+
+<form id="form">
+<h3 id="title">➕ Andika Umunyeshuri Mushya</h3>
+<input type="hidden" id="editId">
+<div class="grid">
+<input id="name" placeholder="Amazina y'umunyeshuri *" required>
+<select id="gender"><option>Umuhungu</option><option>Umukobwa</option></select>
+<input id="dob" type="date">
+<select id="className">
+<option>Nursery 1</option><option>Nursery 2</option><option>Nursery 3</option>
+<option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>P5</option><option>P6</option>
+<option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option>
+</select>
+<input id="parent" placeholder="Amazina y'umubyeyi">
+<input id="phone" placeholder="Telefone y'umubyeyi" type="tel">
+<input id="fees" placeholder="Amafaranga yishyuwe (RWF)" type="number" min="0">
+<select id="status"><option>Yishyuye Byose</option><option>Yishyuye Igice</option><option>Ntiyishyuye</option></select>
+</div><br>
+<button>Bika Umunyeshuri</button>
+<button type="button" class="gray" onclick="resetForm()">Siba</button>
+</form>
+
+<div class="box">
+<div class="grid">
+<input id="search" placeholder="🔍 Shakisha izina, ishuri, telefone..." oninput="render()">
+<select id="filterClass" onchange="render()"><option value="">Amashuri Yose</option></select>
+</div><br>
+<button class="blue" onclick="exportCSV()">⬇️ Kuramo Excel (CSV)</button>
+<button class="gray" onclick="window.print()">🖨️ SOHORA / Print</button>
+</div>
+
+<div class="box" style="overflow:auto">
+<table>
+<thead><tr><th>No</th><th>Amazina</th><th>Igitsina</th><th>Ishuri</th><th>Umubyeyi / Telefone</th><th>Amafaranga</th><th>Status</th><th>Ibikorwa</th></tr></thead>
+<tbody id="tbody"></tbody>
+</table>
+<p id="empty"></p>
+</div>
+</div>
+
+<script>
+let students=JSON.parse(localStorage.getItem('students')||'[]');
+const $=id=>document.getElementById(id);
+const classes=[...$('className').options].map(o=>o.value);
+classes.forEach(c=>$('filterClass').innerHTML+=`<option>${c}</option>`);
+
+function save(){localStorage.setItem('students',JSON.stringify(students));render();}
+function resetForm(){$('form').reset();$('editId').value='';$('title').textContent='➕ Andika Umunyeshuri Mushya';}
+
+$('form').onsubmit=e=>{
+ e.preventDefault();
+ const data={name:$('name').value.trim(),gender:$('gender').value,dob:$('dob').value,
+ className:$('className').value,parent:$('parent').value,phone:$('phone').value,
+ fees:+$('fees').value||0,status:$('status').value};
+ if($('editId').value){students[$('editId').value]=data;alert('Byahinduwe neza!');}
+ else{students.push(data);alert('Umunyeshuri yanditswe neza!');}
+ resetForm();save();
+};
+
+function render(){
+ const q=$('search').value.toLowerCase(), fc=$('filterClass').value;
+ let html='',n=0;
+ students.forEach((s,i)=>{
+  if(fc && s.className!==fc)return;
+  if(!(s.name+s.className+s.phone+s.parent).toLowerCase().includes(q))return;
+  n++;
+  html+=`<tr><td>${n}</td><td><b>${s.name}</b></td><td>${s.gender}</td><td>${s.className}</td>
+  <td>${s.parent}<br>${s.phone}</td><td>${s.fees.toLocaleString()} RWF</td><td>${s.status}</td>
+  <td><button class="blue" onclick="edit(${i})">Hindura</button>
+  <button class="red" onclick="del(${i})">Siba</button></td></tr>`;
+ });
+ $('tbody').innerHTML=html;
+ $('empty').textContent=n?'':'Nta munyeshuri ubonetse.';
+ $('total').textContent=students.length;
+ $('boys').textContent=students.filter(s=>s.gender=='Umuhungu').length;
+ $('girls').textContent=students.filter(s=>s.gender=='Umukobwa').length;
+ $('money').textContent=students.reduce((a,s)=>a+s.fees,0).toLocaleString();
+}
+function edit(i){const s=students[i];$('editId').value=i;
+ ['name','gender','dob','className','parent','phone','fees','status'].forEach(k=>$(k).value=s[k]);
+ $('title').textContent='✏️ Hindura Umunyeshuri';scrollTo(0,0);}
+function del(i){if(confirm('Usibe '+students[i].name+'?')){students.splice(i,1);save();}}
+function exportCSV(){
+ let csv='Amazina,Igitsina,Ishuri,Umubyeyi,Telefone,Amafaranga,Status\n';
+ students.forEach(s=>csv+=`"${s.name}","${s.gender}","${s.className}","${s.parent}","${s.phone}",${s.fees},"${s.status}"\n`);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+ a.download='abanyeshuri.csv';a.click();
+}
+render();
+</script>
+</body>
+</html>
