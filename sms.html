@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="rw"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>School Registration System</title>
+<style>
+*{box-sizing:border-box;font-family:Arial}body{margin:0;background:#eef2f7}
+header{background:#14532d;color:#fff;padding:18px;text-align:center}
+.container{max-width:1150px;margin:auto;padding:15px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:15px 0}
+.card,form,.box{background:#fff;padding:18px;border-radius:12px;box-shadow:0 2px 8px #0002}
+.card{text-align:center}.card b{font-size:28px;color:#14532d}
+form,.box{margin-bottom:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+input,select{width:100%;padding:11px;border:1px solid #ccc;border-radius:8px}
+button{padding:10px 14px;border:0;border-radius:8px;background:#14532d;color:#fff;cursor:pointer;margin:2px}
+.red{background:#b91c1c}.blue{background:#1d4ed8}.gray{background:#555}.gold{background:#b45309}
+table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px solid #ddd;text-align:left}
+th{background:#14532d;color:#fff}img.photo{width:55px;height:55px;border-radius:50%;object-fit:cover}
+#login{max-width:400px;margin:80px auto}
+#report{display:none;position:fixed;inset:0;background:#0009;overflow:auto;padding:20px}
+.reportCard{background:#fff;max-width:700px;margin:auto;padding:30px;border-radius:12px;text-align:center}
+@media print{body>*{display:none}#report{display:block;position:static;background:#fff}}
+</style></head><body>
+
+<div id="login" class="box">
+<h2 style="text-align:center">🏫 School System</h2><h3 style="text-align:center">Admin Login</h3>
+<input id="user" placeholder="Username"><br><br>
+<input id="pass" type="password" placeholder="Password"><br><br>
+<button style="width:100%" onclick="login()">INJIRA</button>
+<p id="err" style="color:red;text-align:center"></p>
+</div>
+
+<div id="app" style="display:none">
+<header><h1>🏫 School Registration System</h1>
+<button class="red" onclick="logout()">Sohoka (Logout)</button></header>
+<div class="container">
+<div class="stats">
+<div class="card">Abanyeshuri<br><b id="total">0</b></div>
+<div class="card">Abahungu<br><b id="boys">0</b></div>
+<div class="card">Abakobwa<br><b id="girls">0</b></div>
+<div class="card">Amafaranga<br><b id="money">0</b></div>
+</div>
+
+<form id="form"><h3 id="title">➕ Andika Umunyeshuri</h3>
+<input type="hidden" id="editId">
+<div style="text-align:center"><img id="preview" class="photo" style="width:110px;height:110px;background:#ddd">
+<br><input type="file" id="photoFile" accept="image/*" onchange="loadPhoto(event)"></div><br>
+<div class="grid">
+<input id="name" placeholder="Amazina *" required>
+<select id="gender"><option>Umuhungu</option><option>Umukobwa</option></select>
+<input id="dob" type="date">
+<select id="className"><option>Nursery 1</option><option>Nursery 2</option><option>Nursery 3</option><option>P1</option><option>P2</option><option>P3</option><option>P4</option><option>P5</option><option>P6</option><option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>S6</option></select>
+<input id="parent" placeholder="Umubyeyi"><input id="phone" placeholder="Telefone">
+<input id="fees" type="number" placeholder="Amafaranga yishyuwe">
+<select id="status"><option>Yishyuye Byose</option><option>Yishyuye Igice</option><option>Ntiyishyuye</option></select>
+</div>
+<h4>📚 Amanota /100</h4>
+<div class="grid">
+<input id="math" type="number" min="0" max="100" placeholder="Mathematics">
+<input id="english" type="number" min="0" max="100" placeholder="English">
+<input id="kinyarwanda" type="number" min="0" max="100" placeholder="Kinyarwanda">
+<input id="science" type="number" min="0" max="100" placeholder="Science">
+<input id="social" type="number" min="0" max="100" placeholder="Social Studies">
+</div><br>
+<button>Bika</button><button type="button" class="gray" onclick="resetForm()">Siba Form</button>
+</form>
+
+<div class="box"><div class="grid">
+<input id="search" placeholder="🔍 Shakisha..." oninput="render()">
+<select id="filterClass" onchange="render()"><option value="">Amashuri Yose</option></select>
+</div><br>
+<button class="blue" onclick="exportCSV()">⬇️ Excel (CSV)</button>
+<button class="gray" onclick="window.print()">🖨️ Print</button></div>
+
+<div class="box" style="overflow:auto"><table>
+<thead><tr><th>Ifoto</th><th>Amazina</th><th>Ishuri</th><th>Telefone</th><th>Amafaranga</th><th>Impuzandengo</th><th>Ibikorwa</th></tr></thead>
+<tbody id="tbody"></tbody></table><p id="empty"></p></div>
+</div></div>
+
+<div id="report"><div class="reportCard" id="reportCard"></div></div>
+
+<script>
+let students=JSON.parse(localStorage.getItem('students2')||'[]'),photoData='';
+const $=id=>document.getElementById(id);
+[...$('className').options].forEach(o=>$('filterClass').innerHTML+=`<option>${o.value}</option>`);
+
+function login(){
+ if($('user').value=='admin'&&$('pass').value=='admin123'){
+  sessionStorage.setItem('logged','1');showApp();
+ }else $('err').textContent='Username cyangwa Password si byo!';
+}
+function logout(){sessionStorage.removeItem('logged');location.reload();}
+function showApp(){$('login').style.display='none';$('app').style.display='block';render();}
+if(sessionStorage.getItem('logged'))showApp();
+
+function loadPhoto(e){const r=new FileReader();
+ r.onload=()=>{photoData=r.result;$('preview').src=photoData;};
+ if(e.target.files[0])r.readAsDataURL(e.target.files[0]);}
+function save(){localStorage.setItem('students2',JSON.stringify(students));render();}
+function resetForm(){$('form').reset();$('editId').value='';photoData='';$('preview').src='';
+ $('title').textContent='➕ Andika Umunyeshuri';}
+function avg(s){const m=[s.math,s.english,s.kinyarwanda,s.science,s.social].map(Number);
+ return (m.reduce((a,b)=>a+b,0)/5).toFixed(1);}
+function grade(a){return a>=80?'A':a>=70?'B':a>=60?'C':a>=50?'D':'F';}
+
+$('form').onsubmit=e=>{e.preventDefault();
+ const d={name:$('name').value,gender:$('gender').value,dob:$('dob').value,className:$('className').value,
+ parent:$('parent').value,phone:$('phone').value,fees:+$('fees').value||0,status:$('status').value,
+ math:+$('math').value||0,english:+$('english').value||0,kinyarwanda:+$('kinyarwanda').value||0,
+ science:+$('science').value||0,social:+$('social').value||0,photo:photoData};
+ if($('editId').value!==''){if(!d.photo)d.photo=students[$('editId').value].photo;students[$('editId').value]=d;}
+ else students.push(d);
+ alert('Byabikwe neza!');resetForm();save();};
+
+function render(){const q=$('search').value.toLowerCase(),fc=$('filterClass').value;let h='',n=0;
+ students.forEach((s,i)=>{if(fc&&s.className!=fc)return;
+  if(!(s.name+s.className+s.phone).toLowerCase().includes(q))return;n++;
+  h+=`<tr><td><img class="photo" src="${s.photo||''}"></td><td><b>${s.name}</b><br>${s.gender}</td>
+  <td>${s.className}</td><td>${s.parent}<br>${s.phone}</td><td>${s.fees.toLocaleString()}<br>${s.status}</td>
+  <td><b>${avg(s)}%</b> (${grade(avg(s))})</td>
+  <td><button class="gold" onclick="showReport(${i})">Raporo</button>
+  <button class="blue" onclick="edit(${i})">Hindura</button>
+  <button class="red" onclick="del(${i})">Siba</button></td></tr>`;});
+ $('tbody').innerHTML=h;$('empty').textContent=n?'':'Nta munyeshuri ubonetse.';
+ $('total').textContent=students.length;
+ $('boys').textContent=students.filter(s=>s.gender=='Umuhungu').length;
+ $('girls').textContent=students.filter(s=>s.gender=='Umukobwa').length;
+ $('money').textContent=students.reduce((a,s)=>a+s.fees,0).toLocaleString();}
+
+function edit(i){const s=students[i];$('editId').value=i;photoData=s.photo||'';$('preview').src=photoData;
+ ['name','gender','dob','className','parent','phone','fees','status','math','english','kinyarwanda','science','social']
+ .forEach(k=>$(k).value=s[k]);$('title').textContent='✏️ Hindura Umunyeshuri';scrollTo(0,0);}
+function del(i){if(confirm('Usibe '+students[i].name+'?')){students.splice(i,1);save();}}
+
+function showReport(i){const s=students[i],a=avg(s);
+ const row=(n,v)=>`<tr><td>${n}</td><td>${v}/100</td><td>${grade(v)}</td></tr>`;
+ $('reportCard').innerHTML=`<h2>🏫 RAPORO Y'AMANOTA</h2>
+ <img class="photo" style="width:120px;height:120px" src="${s.photo||''}">
+ <h3>${s.name}</h3><p>Ishuri: <b>${s.className}</b> | ${s.gender}</p>
+ <table><tr><th>Isomo</th><th>Amanota</th><th>Grade</th></tr>
+ ${row('Mathematics',s.math)}${row('English',s.english)}${row('Kinyarwanda',s.kinyarwanda)}
+ ${row('Science',s.science)}${row('Social Studies',s.social)}</table>
+ <h3>Impuzandengo: ${a}% — Grade ${grade(a)}</h3>
+ <p>${a>=50?'✅ Yatsinze':'❌ Ntiyatsinze'}</p>
+ <button onclick="window.print()">🖨️ Print Raporo</button>
+ <button class="red" onclick="document.getElementById('report').style.display='none'">Funga</button>`;
+ $('report').style.display='block';}
+
+function exportCSV(){let c='Amazina,Ishuri,Telefone,Amafaranga,Math,English,Kinyarwanda,Science,Social,Impuzandengo\n';
+ students.forEach(s=>c+=`"${s.name}","${s.className}","${s.phone}",${s.fees},${s.math},${s.english},${s.kinyarwanda},${s.science},${s.social},${avg(s)}\n`);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:'text/csv'}));
+ a.download='abanyeshuri.csv';a.click();}
+</script></body></html>
